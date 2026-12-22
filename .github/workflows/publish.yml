@@ -1,0 +1,65 @@
+name: Publish data
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish.yml, tools/build.py]
+permissions:
+  contents: write
+concurrency: publish
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        include:
+          - {id: films, args: "films"}
+          - {id: apod-a, args: "apod", years: "1995 1996 1997 1998 1999 2000 2001 undated"}
+          - {id: apod-b, args: "apod", years: "2002 2003 2004 2005 2006 2007 2008"}
+          - {id: apod-c, args: "apod", years: "2009 2010 2011 2012 2013"}
+          - {id: apod-d, args: "apod", years: "2014 2015 2016 2017 2018"}
+          - {id: apod-e, args: "apod", years: "2019 2020 2021 2022"}
+          - {id: apod-f, args: "apod", years: "2023 2024 2025 2026"}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: df -h / && python3 --version && python3 tools/build.py ${{ matrix.args }} out ${{ matrix.years }}
+      - name: Upload to releases
+        run: |
+          for dir in out/*/; do
+            tag=$(basename "$dir")
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$tag" --notes "Data files for the Antariksha app." --latest=false
+            for try in 1 2 3; do gh release upload "$tag" "$dir"* --clobber && break; [ $try = 3 ] && exit 1; sleep 20; done
+          done
+      - uses: actions/upload-artifact@v4
+        with: {name: "part-${{ matrix.id }}", path: out/part.json, retention-days: 7}
+  list:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {path: parts}
+      - run: python3 tools/build.py list out parts/*/part.json
+      - name: Check every upload against the list
+        run: |
+          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[].assets[] | [.name, .size, .digest] | @tsv' > online.tsv
+          python3 - <<'PY'
+          import json
+          want = json.load(open("out/catalog.json"))["files"]
+          have = {n: (int(s), d) for n, s, d in (l.rstrip("\n").split("\t") for l in open("online.tsv"))}
+          bad = [n for n, f in want.items() if have.get(n) != (f["size"], "sha256:" + f["sha256"])]
+          print(len(want), "files in the list,", len(bad), "missing or different", bad[:20])
+          raise SystemExit(bool(bad))
+          PY
+      - run: |
+          gh release view catalog >/dev/null 2>&1 || gh release create catalog --title "List of all files" --notes "The app reads this list to find every data file." --latest
+          gh release upload catalog out/catalog.json out/catalog.json.gz --clobber
