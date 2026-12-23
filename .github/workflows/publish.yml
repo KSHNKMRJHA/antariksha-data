@@ -45,19 +45,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: {path: parts}
-      - name: Add the orbit files, which are uploaded separately
-        run: |
-          mkdir -p parts/orbits
-          gh api "repos/$GH_REPO/releases/tags/orbits" --jq '{files: ([.assets[] | {key: .name, value: {release: "orbits", size: .size, sha256: (.digest | ltrimstr("sha256:"))}}] | from_entries)}' > parts/orbits/part.json
-      - run: python3 tools/build.py list out parts/*/part.json
+      - run: |
+          gh api "repos/$GH_REPO/releases?per_page=100" > releases.json
+          python3 tools/build.py online parts/online releases.json
+          python3 tools/build.py list out parts/*/part.json
       - name: Check every upload against the list
         run: |
-          gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[].assets[] | [.name, .size, .digest] | @tsv' > online.tsv
           python3 - <<'PY'
           import json
           want = json.load(open("out/catalog.json"))["files"]
-          have = {n: (int(s), d) for n, s, d in (l.rstrip("\n").split("\t") for l in open("online.tsv"))}
-          bad = [n for n, f in want.items() if have.get(n) != (f["size"], "sha256:" + f["sha256"])]
+          have = {a["name"]: (r["tag_name"], a["size"], a["digest"]) for r in json.load(open("releases.json")) for a in r["assets"]}
+          bad = [n for n, f in want.items() if have.get(n) != (f["release"], f["size"], "sha256:" + f["sha256"])]
           print(len(want), "files in the list,", len(bad), "missing or different", bad[:20])
           raise SystemExit(bool(bad))
           PY

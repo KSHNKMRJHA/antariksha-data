@@ -1,0 +1,33 @@
+# Use this after uploading files by hand (orbits, maps): the films and photos stay as they are.
+name: Rebuild only the list
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: publish
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p parts/old && gh release download catalog -p catalog.json -O parts/old/part.json
+      - run: |
+          gh api "repos/$GH_REPO/releases?per_page=100" > releases.json
+          python3 tools/build.py online parts/online releases.json
+          python3 tools/build.py list out parts/*/part.json
+      - name: Check every upload against the list
+        run: |
+          python3 - <<'PY'
+          import json
+          want = json.load(open("out/catalog.json"))["files"]
+          have = {a["name"]: (r["tag_name"], a["size"], a["digest"]) for r in json.load(open("releases.json")) for a in r["assets"]}
+          bad = [n for n, f in want.items() if have.get(n) != (f["release"], f["size"], "sha256:" + f["sha256"])]
+          print(len(want), "files in the list,", len(bad), "missing or different", bad[:20])
+          raise SystemExit(bool(bad))
+          PY
+      - run: |
+          gh release view catalog >/dev/null 2>&1 || gh release create catalog --title "List of all files" --notes "The app reads this list to find every data file." --latest
+          gh release upload catalog out/catalog.json out/catalog.json.gz --clobber

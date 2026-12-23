@@ -3,7 +3,11 @@
 
     build.py films  OUT            all films, one file each
     build.py apod   OUT YEAR...    photos and thumbnails, packed per year
+    build.py online OUT RELEASES   part list of the releases that are uploaded by hand (orbits, maps)
     build.py list   OUT PART...    join the part lists into catalog.json
+
+RELEASES is the answer of the GitHub API for repos/{owner}/{repo}/releases. An older
+catalog.json can also be a PART: only its films and photos are taken from it.
 
 Every file is read by byte range from the release zips and checked against the
 CRC-32 stored there. The photo packs are zip files without compression, so an app
@@ -169,11 +173,25 @@ def thumb_year(name, year_of):
     return STEMS.get(os.path.splitext(name)[0])
 
 
+def built_here(release):
+    return release.startswith(("films-", "apod-"))
+
+
+def online(releases):
+    """Files of every release that this script does not build itself."""
+    return {"files": {a["name"]: {"release": r["tag_name"], "size": a["size"], "sha256": a["digest"].removeprefix("sha256:")}
+                      for r in releases if not built_here(r["tag_name"]) and r["tag_name"] not in ("catalog", "daily")
+                      for a in r["assets"]}}
+
+
 def join(out, parts):
     whole = {"schema": 1, "made": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
              "hosts": ["https://github.com/KSHNKMRJHA/antariksha-data/releases/download/{release}/{file}"], "files": {}}
     for p in parts:
-        for key, value in json.load(open(p)).items():
+        part = json.load(open(p))
+        if "schema" in part:
+            part["files"] = {k: v for k, v in part["files"].items() if built_here(v["release"])}
+        for key, value in part.items():
             if isinstance(value, dict):
                 whole.setdefault(key, {}).update(value)
     text = json.dumps(whole, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
@@ -190,6 +208,6 @@ if __name__ == "__main__":
     if what == "list":
         join(out, rest)
     else:
-        part = films(out) if what == "films" else apod(out, rest)
+        part = films(out) if what == "films" else apod(out, rest) if what == "apod" else online(json.load(open(rest[0])))
         with open(f"{out}/part.json", "w") as f:
             json.dump(part, f)
