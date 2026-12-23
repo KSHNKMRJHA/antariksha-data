@@ -10,7 +10,7 @@ from pathlib import Path
 
 URL = "https://celestrak.org/NORAD/elements/gp.php?FORMAT=csv&GROUP="
 # CelesTrak's names of the app's lists, with the bit of each. The first list that has a satellite gives its colour.
-GROUPS = [("starlink", 1), ("last-30-days", 2), ("stations", 3), ("geo", 5), ("gps-ops", 6), ("visual", 7)]
+GROUPS = [("starlink", 1), ("last-30-days", 2), ("stations", 3), ("geo", 5), ("gps-ops", 6), ("visual", 7), ("active", 8)]
 COLUMNS = ["NORAD_CAT_ID", "OBJECT_NAME", "OBJECT_ID", "EPOCH", "MEAN_MOTION", "ECCENTRICITY", "INCLINATION",
            "RA_OF_ASC_NODE", "ARG_OF_PERICENTER", "MEAN_ANOMALY", "BSTAR"]
 
@@ -44,7 +44,8 @@ def main(out, folder=None):
             row = rows[number]
             row[1] |= 1 << bit
             if cells[3] > row[0][3]:
-                row[0] = cells
+                # The name stays: the short lists have the ones people know, such as GPS instead of NAVSTAR.
+                row[0] = [cells[0], row[0][1], *cells[2:]]
     if len(rows) < 8000:
         raise SystemExit(f"only {len(rows)} satellites")
     lines = ["\t".join([*cells, str(lists), str(colour)]) for _, (cells, lists, colour) in sorted(rows.items())]
