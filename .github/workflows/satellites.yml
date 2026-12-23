@@ -1,0 +1,30 @@
+name: Satellites
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: satellites
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/satellites.py satellites.tsv.gz
+      - name: Replace the file in the release
+        run: |
+          gh release view daily >/dev/null 2>&1 || gh release create daily --title "Satellites, every day" --notes "Orbits of satellites for the Antariksha app, made once a day from the data of CelesTrak (celestrak.org)." --latest=false
+          gh release upload daily satellites.tsv.gz --clobber
+      - name: Note the list in the repository once a month
+        run: |
+          [ "$(date -u +%d)" = 01 ] || exit 0
+          echo "$(date -u +%F) $(zcat satellites.tsv.gz | wc -l) satellites" >> satellites.log
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add satellites.log
+          git commit -m "Satellites in $(date -u +%Y-%m)"
+          git push
