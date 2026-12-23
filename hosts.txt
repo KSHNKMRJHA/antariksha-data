@@ -1,0 +1,1 @@
+https://github.com/KSHNKMRJHA/antariksha-data/releases/download/{release}/{file}
