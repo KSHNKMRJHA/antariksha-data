@@ -181,6 +181,7 @@ def online(releases):
     """Files of every release that this script does not build itself."""
     return {"files": {a["name"]: {"release": r["tag_name"], "size": a["size"], "sha256": a["digest"].removeprefix("sha256:")}
                       for r in releases if not built_here(r["tag_name"]) and r["tag_name"] not in ("catalog", "daily")
+                      and not r["tag_name"].startswith("studio-")   # originals for the Studio on the PC
                       for a in r["assets"]}}
 
 
