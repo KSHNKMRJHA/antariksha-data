@@ -1,0 +1,34 @@
+# Copies the originals for the Studio, from ESA and from the Antariksha repository, into two releases of their own.
+# Started by hand. Pictures that are already there and right are left alone, so it can be run again.
+name: Studio originals
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: studio-originals
+jobs:
+  originals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: KSHNKMRJHA/Antariksha
+          ref: main
+          path: studio
+          sparse-checkout: |
+            data/pictures
+            data/isro
+      - name: Make the two releases
+        run: |
+          python3 tools/studio_originals.py credits out studio/data
+          gh release view studio-webb-hubble >/dev/null 2>&1 || gh release create studio-webb-hubble --latest=false --title "Webb and Hubble originals" --notes "The full original files of twelve pictures from ESA/Webb and ESA/Hubble, unchanged, for Antariksha Studio on the PC. Licence: CC BY 4.0. The credit of each picture is in CREDITS.txt."
+          gh release view studio-isro >/dev/null 2>&1 || gh release create studio-isro --latest=false --title "Photos from ISRO" --notes "136 photos of Chandrayaan-3, Mars Orbiter Mission and Aditya-L1, unchanged, in the largest size that ISRO's gallery pages offer. Source and copyright: ISRO, www.isro.gov.in; pictures of the Sun: ISRO, IUCAA and the SUIT team. Reproduced under ISRO's copyright policy."
+          gh release upload studio-webb-hubble out/CREDITS.txt --clobber
+          gh release upload studio-isro out/isro-photos.zip --clobber
+      - name: Copy the pictures, one at a time
+        run: python3 tools/studio_originals.py pictures out studio/data
