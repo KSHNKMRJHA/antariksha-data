@@ -7,6 +7,7 @@ Data files for the Antariksha app. The app downloads them when they are needed, 
 - `tools/build.py` makes the packs from the public Antariksha release. The workflow `Publish data` runs it and checks every upload.
 - `satellites.tsv.gz` in the release `daily` has the orbits of about 12,000 satellites. The workflow `Satellites` makes it once a day with `tools/satellites.py`.
 - The releases `studio-webb-hubble` and `studio-isro` hold original files for Antariksha Studio on the PC, byte for byte as their owners publish them. The workflow `Studio originals` copies them. They are not in `catalog.json`.
+- The release `studio-tara` holds the models of Tara, the assistant in the Studio, unchanged. The workflow `Studio Tara` copies them; the one file over 2 GiB is cut into parts. It is not in `catalog.json` either.
 - `hosts.txt`: where the app finds the files. To move the data, add the new address as the first line; no new app is needed.
 
 ## Rights
@@ -14,6 +15,8 @@ Data files for the Antariksha app. The app downloads them when they are needed, 
 The Webb and Hubble pictures in `studio-webb-hubble` come from [ESA/Webb](https://esawebb.org/copyright/) and [ESA/Hubble](https://esahubble.org/copyright/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `CREDITS.txt` there names the credit of each picture.
 
 The photos in `studio-isro` come from [ISRO](https://www.isro.gov.in). ISRO's [copyright policy](https://www.isro.gov.in/Copyright_Policy.html) lets them be reproduced free of charge, accurately and with the source named.
+
+Tara's models in `studio-tara` belong to IBM (Granite embedding), Alibaba Cloud (Qwen3.5 and Qwen3-ASR; files made by Unsloth and ggml-org), all under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0), and llama.cpp belongs to the ggml authors (MIT). `CREDITS.txt` there names each source.
 
 The orbits of satellites come from [CelesTrak](https://celestrak.org) (T.S. Kelso).
 

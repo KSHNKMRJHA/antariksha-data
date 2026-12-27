@@ -1,0 +1,31 @@
+# Copies the models of Tara, the Studio's assistant, from their owners into the release studio-tara.
+# Started by hand. Files that are already there and right are left alone, so it can be run again after a change.
+name: Studio Tara
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag of the Studio whose list is used
+        default: tara
+permissions:
+  contents: write
+concurrency: studio-tara
+jobs:
+  tara:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: KSHNKMRJHA/Antariksha
+          ref: ${{ inputs.ref }}
+          path: studio
+          sparse-checkout: data/tara
+      - name: Make the release
+        run: gh release view studio-tara >/dev/null 2>&1 || gh release create studio-tara --latest=false --title "Tara's models" --notes "The files that Tara, the assistant in Antariksha Studio, needs to search, answer and listen. Unchanged copies; sources and licences (Apache 2.0, MIT) are in CREDITS.txt."
+      - name: Copy the files, one at a time
+        run: python3 tools/studio_tara.py out studio/data/tara/downloads.json
