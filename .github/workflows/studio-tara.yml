@@ -1,4 +1,5 @@
 # Copies the models of Tara, the Studio's assistant, from their owners into the release studio-tara.
+# What we trained ourselves is uploaded there by hand; here it is only checked.
 # Started by hand. Files that are already there and right are left alone, so it can be run again after a change.
 name: Studio Tara
 on:
@@ -26,6 +27,9 @@ jobs:
           path: studio
           sparse-checkout: data/tara
       - name: Make the release
-        run: gh release view studio-tara >/dev/null 2>&1 || gh release create studio-tara --latest=false --title "Tara's models" --notes "The files that Tara, the assistant in Antariksha Studio, needs to search, answer and listen. Unchanged copies; sources and licences (Apache 2.0, MIT) are in CREDITS.txt."
+        run: |
+          notes="The files that Tara, the assistant in Antariksha Studio, needs to search, answer and listen. tara-learned is our own training for Tara, made on top of Qwen3.5 4B; all others are unchanged copies. Sources and licences (Apache 2.0, MIT) are in CREDITS.txt."
+          gh release view studio-tara >/dev/null 2>&1 || gh release create studio-tara --latest=false --title "Tara's models" --notes ""
+          gh release edit studio-tara --notes "$notes"
       - name: Copy the files, one at a time
         run: python3 tools/studio_tara.py out studio/data/tara/downloads.json

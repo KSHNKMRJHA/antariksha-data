@@ -16,8 +16,11 @@ import urllib.request
 RELEASE = "studio-tara"
 PART = 1900 * 1024 * 1024
 APACHE = "/usr/share/common-licenses/Apache-2.0"
-CREDITS = """The files that Tara, the assistant in Antariksha Studio, needs. All are unchanged copies of what their owners
-publish. A file with .part1, .part2 in its name was only cut, because GitHub takes files under 2 GiB:
+OWN = f"/antariksha-data/releases/download/{RELEASE}/"     # files that we made ourselves are only here, there is nothing to copy
+CREDITS = """The files that Tara, the assistant in Antariksha Studio, needs. All but tara-learned are unchanged copies of what
+their owners publish. tara-learned is the part that Tara learned in the training by the Antariksha project; it works only
+together with Qwen3.5 4B. It was made from our own examples and from general questions of the Aya Dataset (Cohere Labs)
+and OASST2 (OpenAssistant), both Apache 2.0. A file with .part1, .part2 in its name was only cut, because GitHub takes files under 2 GiB:
   Windows:  copy /b NAME.part1+NAME.part2 NAME
   others:   cat NAME.part1 NAME.part2 > NAME
 IBM, Alibaba Cloud, Unsloth and the ggml authors do not endorse Antariksha.
@@ -29,7 +32,7 @@ The Apache License 2.0 is in LICENSE-APACHE-2.0.txt, the MIT licence of llama.cp
 def files(data):
     for part in data["parts"].values():
         for f in part["files"]:
-            yield f["name"], f, part["licence"]
+            yield f["url"].rsplit("/", 1)[1] if OWN in f["url"] else f["name"], f, part["licence"]
     for f in data["llama"]["files"].values():
         yield f["url"].rsplit("/", 1)[1], f, data["llama"]["licence"]
 
@@ -96,6 +99,8 @@ def main(out, source):
         if there.get(name) == (want[0], f"sha256:{want[1]}") or parts and sum(parts) == want[0] and f"{name}.sha256-{want[1][:16]}" in there:
             print(name, "is there")
             continue
+        if OWN in f["url"]:
+            sys.exit(f"{name}: upload this file to the release first, or it is not the one in the list")
         path = f"{out}/{name}"
         if fetch(f["url"], path) != want:
             sys.exit(f"{name}: the file at its owner is not the one in the list")
