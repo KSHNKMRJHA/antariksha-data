@@ -32,7 +32,10 @@ The Apache License 2.0 is in LICENSE-APACHE-2.0.txt, the MIT licence of llama.cp
 def files(data):
     for part in data["parts"].values():
         for f in part["files"]:
-            yield f["url"].rsplit("/", 1)[1] if OWN in f["url"] else f["name"], f, part["licence"]
+            if OWN in f["url"]:
+                yield f["url"].rsplit("/", 1)[1], f, "Apache 2.0, by the Antariksha project"
+            else:
+                yield f["name"], f, part["licence"]
     for f in data["llama"]["files"].values():
         yield f["url"].rsplit("/", 1)[1], f, data["llama"]["licence"]
 
