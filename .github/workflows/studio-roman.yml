@@ -1,0 +1,33 @@
+# Copies the originals of the Roman telescope's first pictures from NASA into the release studio-roman.
+# Started by hand. Files that are already there and right are left alone, so it can be run again.
+name: Studio Roman
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or tag of the Studio whose list is used
+        default: main
+permissions:
+  contents: write
+concurrency: studio-roman
+jobs:
+  roman:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: KSHNKMRJHA/Antariksha
+          ref: ${{ inputs.ref }}
+          path: studio
+          sparse-checkout: |
+            data/pictures/index.json
+          sparse-checkout-cone-mode: false
+      - name: Make the release
+        run: gh release view studio-roman >/dev/null 2>&1 || gh release create studio-roman --latest=false --title "Roman originals" --notes "The first pictures of NASA's Nancy Grace Roman Space Telescope for Antariksha Studio on the PC, six files unchanged from NASA. Credit NASA, STScI, Caltech/IPAC and the people named in CREDITS.txt. Files over 2 GiB are cut into parts."
+      - name: Copy the files, one at a time
+        run: python3 tools/studio_roman.py out studio/data/pictures/index.json

@@ -8,11 +8,14 @@ Data files for the Antariksha app. The app downloads them when they are needed, 
 - `satellites.tsv.gz` in the release `daily` has the orbits of about 12,000 satellites. The workflow `Satellites` makes it once a day with `tools/satellites.py`.
 - The releases `studio-webb-hubble` and `studio-isro` hold original files for Antariksha Studio on the PC, byte for byte as their owners publish them. The workflow `Studio originals` copies them. They are not in `catalog.json`.
 - The release `studio-tara` holds the models of Tara, the assistant in the Studio, unchanged. The workflow `Studio Tara` copies them; the one file over 2 GiB is cut into parts. It is not in `catalog.json` either.
+- The release `studio-roman` holds the originals of the Roman telescope's first pictures, unchanged from NASA. The workflow `Studio Roman` copies them; files over 2 GiB are cut into parts. It is not in `catalog.json` either.
 - `hosts.txt`: where the app finds the files. To move the data, add the new address as the first line; no new app is needed.
 
 ## Rights
 
 The Webb and Hubble pictures in `studio-webb-hubble` come from [ESA/Webb](https://esawebb.org/copyright/) and [ESA/Hubble](https://esahubble.org/copyright/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). `CREDITS.txt` there names the credit of each picture.
+
+The pictures in `studio-roman` come from NASA and STScI and are [free to use with credit](https://www.stsci.edu/copyright). `CREDITS.txt` there names the credit of each picture.
 
 The photos in `studio-isro` come from [ISRO](https://www.isro.gov.in). ISRO's [copyright policy](https://www.isro.gov.in/Copyright_Policy.html) lets them be reproduced free of charge, accurately and with the source named.
 
