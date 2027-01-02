@@ -1,4 +1,4 @@
-# Copies the originals of the Roman telescope's first pictures from NASA into the release studio-roman.
+# Copies the Roman telescope's first pictures, originals and good size, from NASA into the release studio-roman.
 # Started by hand. Files that are already there and right are left alone, so it can be run again.
 name: Studio Roman
 on:
@@ -28,6 +28,16 @@ jobs:
             data/pictures/index.json
           sparse-checkout-cone-mode: false
       - name: Make the release
-        run: gh release view studio-roman >/dev/null 2>&1 || gh release create studio-roman --latest=false --title "Roman originals" --notes "The first pictures of NASA's Nancy Grace Roman Space Telescope for Antariksha Studio on the PC, six files unchanged from NASA. Credit NASA, STScI, Caltech/IPAC and the people named in CREDITS.txt. Files over 2 GiB are cut into parts."
+        env:
+          NOTES: |
+            The first pictures of NASA's Nancy Grace Roman Space Telescope for Antariksha Studio on the PC, unchanged from NASA. Each of the six is here in two sizes:
+
+            - **Good size**: `NAME.jpg`, 26 to 40 MB. Opens in any program.
+            - **Original**: `NAME.tif`, 1.1 to 6.4 GB, every pixel. Files over 2 GiB are cut into parts; CREDITS.txt says how to put them together.
+
+            Credit NASA, STScI, Caltech/IPAC and the people named in CREDITS.txt.
+        run: |
+          gh release view studio-roman >/dev/null 2>&1 || gh release create studio-roman --latest=false --title "Roman pictures" --notes "$NOTES"
+          gh release edit studio-roman --title "Roman pictures, good size and originals" --notes "$NOTES"
       - name: Copy the files, one at a time
         run: python3 tools/studio_roman.py out studio/data/pictures/index.json

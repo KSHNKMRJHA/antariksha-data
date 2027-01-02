@@ -8,7 +8,7 @@ Data files for the Antariksha app. The app downloads them when they are needed, 
 - `satellites.tsv.gz` in the release `daily` has the orbits of about 12,000 satellites. The workflow `Satellites` makes it once a day with `tools/satellites.py`.
 - The releases `studio-webb-hubble` and `studio-isro` hold original files for Antariksha Studio on the PC, byte for byte as their owners publish them. The workflow `Studio originals` copies them. They are not in `catalog.json`.
 - The release `studio-tara` holds the models of Tara, the assistant in the Studio, unchanged. The workflow `Studio Tara` copies them; the one file over 2 GiB is cut into parts. It is not in `catalog.json` either.
-- The release `studio-roman` holds the originals of the Roman telescope's first pictures, unchanged from NASA. The workflow `Studio Roman` copies them; files over 2 GiB are cut into parts. It is not in `catalog.json` either.
+- The release `studio-roman` holds the Roman telescope's first pictures, unchanged from NASA: each as a JPG in a good size (26 to 40 MB) and as the original (1.1 to 6.4 GB). The workflow `Studio Roman` copies them; files over 2 GiB are cut into parts. It is not in `catalog.json` either.
 - `hosts.txt`: where the app finds the files. To move the data, add the new address as the first line; no new app is needed.
 
 ## Rights
