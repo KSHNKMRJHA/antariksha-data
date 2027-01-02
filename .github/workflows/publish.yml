@@ -5,26 +5,35 @@ permissions:
   contents: write
 concurrency: publish
 jobs:
+  years:          # the last years are counted, so that a new one needs no change here
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - id: parts
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import datetime, json
+          groups = [[*range(1995, 2002), "undated"], range(2002, 2009), range(2009, 2014), range(2014, 2019), range(2019, 2023)]
+          now = datetime.date.today().year
+          groups += [range(y, min(y + 4, now + 1)) for y in range(2023, now + 1, 4)]
+          parts = [{"id": "films", "args": "films"}] + [{"id": f"apod-{chr(97 + i)}", "args": "apod", "years": " ".join(map(str, g))} for i, g in enumerate(groups)]
+          print("parts=" + json.dumps(parts))
+          PY
   build:
+    needs: years
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 6
       matrix:
-        include:
-          - {id: films, args: "films"}
-          - {id: apod-a, args: "apod", years: "1995 1996 1997 1998 1999 2000 2001 undated"}
-          - {id: apod-b, args: "apod", years: "2002 2003 2004 2005 2006 2007 2008"}
-          - {id: apod-c, args: "apod", years: "2009 2010 2011 2012 2013"}
-          - {id: apod-d, args: "apod", years: "2014 2015 2016 2017 2018"}
-          - {id: apod-e, args: "apod", years: "2019 2020 2021 2022"}
-          - {id: apod-f, args: "apod", years: "2023 2024 2025 2026"}
+        include: ${{ fromJSON(needs.years.outputs.parts) }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - run: df -h / && python3 --version && python3 tools/build.py ${{ matrix.args }} out ${{ matrix.years }}
       - name: Upload to releases
         run: |
@@ -33,7 +42,7 @@ jobs:
             gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "$tag" --notes "Data files for the Antariksha app." --latest=false
             for try in 1 2 3; do gh release upload "$tag" "$dir"* --clobber && break; [ $try = 3 ] && exit 1; sleep 20; done
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with: {name: "part-${{ matrix.id }}", path: out/part.json, retention-days: 7}
   list:
     needs: build
@@ -42,8 +51,8 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
         with: {path: parts}
       - run: |
           gh api "repos/$GH_REPO/releases?per_page=100" > releases.json
@@ -61,4 +70,4 @@ jobs:
           PY
       - run: |
           gh release view catalog >/dev/null 2>&1 || gh release create catalog --title "List of all files" --notes "The app reads this list to find every data file." --latest
-          gh release upload catalog out/catalog.json out/catalog.json.gz --clobber
+          python3 tools/replace.py catalog out/catalog.json out/catalog.json.gz

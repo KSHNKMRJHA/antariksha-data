@@ -13,16 +13,16 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - run: python3 tools/satellites.py satellites.tsv.gz
-      - name: Replace the file in the release
+      - name: Replace the file in the release, and keep the one of yesterday
         run: |
           gh release view daily >/dev/null 2>&1 || gh release create daily --title "Satellites, every day" --notes "Orbits of satellites for the Antariksha app, made once a day from the data of CelesTrak (celestrak.org)." --latest=false
-          gh release upload daily satellites.tsv.gz --clobber
+          python3 tools/replace.py daily satellites.tsv.gz
       - name: Note the list in the repository once a month
         run: |
           [ "$(date -u +%d)" = 01 ] || exit 0
-          echo "$(date -u +%F) $(zcat satellites.tsv.gz | wc -l) satellites" >> satellites.log
+          echo "$(date -u +%F) $(zcat satellites.tsv.gz | grep -c '') satellites" >> satellites.log
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add satellites.log

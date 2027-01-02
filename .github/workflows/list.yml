@@ -12,7 +12,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
       - run: mkdir -p parts/old && gh release download catalog -p catalog.json -O parts/old/part.json
       - run: |
           gh api "repos/$GH_REPO/releases?per_page=100" > releases.json
@@ -30,4 +30,4 @@ jobs:
           PY
       - run: |
           gh release view catalog >/dev/null 2>&1 || gh release create catalog --title "List of all files" --notes "The app reads this list to find every data file." --latest
-          gh release upload catalog out/catalog.json out/catalog.json.gz --clobber
+          python3 tools/replace.py catalog out/catalog.json out/catalog.json.gz

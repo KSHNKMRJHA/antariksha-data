@@ -17,8 +17,9 @@ import collections, gzip, hashlib, json, os, struct, sys, threading, time, urlli
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-SOURCE = "https://github.com/KSHNKMRJHA/Antariksha/releases/download/v2.0.0/"
-ZIPS = [f"Antariksha-v2.0.0-core-{i:02}.zip" for i in range(1, 14)] + [f"Antariksha-v2.0.0-apod-{i:02}.zip" for i in range(1, 8)]
+SOURCE = "https://github.com/KSHNKMRJHA/Antariksha/releases/download/"
+LATER = "https://api.github.com/repos/KSHNKMRJHA/Antariksha/releases?per_page=100"
+ZIPS = [f"v2.0.0/Antariksha-v2.0.0-core-{i:02}.zip" for i in range(1, 14)] + [f"v2.0.0/Antariksha-v2.0.0-apod-{i:02}.zip" for i in range(1, 8)]
 PACK_MAX = 1_900_000_000  # GitHub allows less than 2 GiB per file
 STAMP = (2026, 12, 22, 0, 0, 0)  # fixed, so the same input gives the same pack
 Entry = collections.namedtuple("Entry", "zip method packed size crc offset")
@@ -43,8 +44,8 @@ def fetch(name, start, end):
 
 
 def directory(name):
-    with urllib.request.urlopen(urllib.request.Request(SOURCE + name, method="HEAD"), timeout=60) as r:
-        size = int(r.headers["Content-Length"])
+    with urllib.request.urlopen(urllib.request.Request(SOURCE + name, headers={"Range": "bytes=0-0"}), timeout=60) as r:     # GitHub's storage refuses HEAD
+        size = int(r.headers["Content-Range"].rsplit("/", 1)[1])
     tail = fetch(name, size - 70000, size - 1)
     i = tail.rfind(b"PK\5\6")
     length, start = struct.unpack("<II", tail[i + 12:i + 20])
@@ -62,9 +63,19 @@ def directory(name):
     return out
 
 
+def later_photos(releases):
+    """Photo zips (-apod-) that a later release of the Studio brings, oldest first: what is newer counts."""
+    found = [(r["published_at"] or "", f"{r['tag_name']}/{a['name']}") for r in releases if not r["draft"] and r["tag_name"] != "v2.0.0"
+             for a in r["assets"] if "-apod-" in a["name"] and a["name"].endswith(".zip")]
+    return [name for _, name in sorted(found)]
+
+
 def source_files():
+    ask = urllib.request.Request(LATER, headers={"Authorization": f"Bearer {os.environ['GH_TOKEN']}"} if os.getenv("GH_TOKEN") else {})
+    with urllib.request.urlopen(ask, timeout=60) as r:
+        zips = ZIPS + later_photos(json.load(r))
     with ThreadPoolExecutor(8) as pool:
-        return {k: v for part in pool.map(directory, ZIPS) for k, v in part.items()}
+        return {k: v for part in pool.map(directory, zips) for k, v in part.items()}
 
 
 def read(e):
@@ -160,6 +171,9 @@ def apod(out, years):
                 part["files"][name] = described(f"{out}/{release}/{name}", release)
                 part[kind].update({k: [name, *v] for k, v in where.items()})
                 print(name, len(where), flush=True)
+        if not os.listdir(f"{out}/{release}"):
+            os.rmdir(f"{out}/{release}")        # a year without photos yet: no empty release
+            print(year, "has no photos yet", flush=True)
     return part
 
 
